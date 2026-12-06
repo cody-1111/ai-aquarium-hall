@@ -233,8 +233,8 @@
   function finMaterial(hex) {
     return mat('fin_' + hex, function () {
       return new T.MeshStandardMaterial({ map: makeFinTexture(hex), color: 0xffffff,
-        roughness: 0.66, metalness: 0.0, transparent: true, opacity: 0.96,
-        side: T.DoubleSide, depthWrite: true,
+        roughness: 0.66, metalness: 0.0, transparent: true, opacity: 0.86,
+        side: T.DoubleSide, depthWrite: false,
         emissive: new T.Color(colorSafe(hex)).multiplyScalar(0.02) });
     });
   }
@@ -356,56 +356,69 @@
     });
   }
 
-  // 叉形/新月形尾鳍：带弧度，不是平贴纸片
+  // 新月形尾鳍：上下叶带弧度、后缘内凹，不像三角旗
   function tailGeo(kind) {
     return geo('tail_' + kind, function () {
       var s = kind === 'shark' ? 1.55 : 1;
-      var upper = kind === 'shark' ? 0.62 : 0.44;
-      var lower = kind === 'shark' ? 0.28 : 0.36;
+      var upper = kind === 'shark' ? 0.62 : 0.46;
+      var lower = kind === 'shark' ? 0.28 : 0.34;
       var sh = new T.Shape();
       sh.moveTo(0, 0);
-      sh.quadraticCurveTo(-0.14 * s, 0.14 * s, -0.50 * s, upper * s);
-      sh.quadraticCurveTo(-0.30 * s, 0.08 * s, -0.27 * s, 0);
-      sh.quadraticCurveTo(-0.30 * s, -0.08 * s, -0.46 * s, -lower * s);
-      sh.quadraticCurveTo(-0.13 * s, -0.10 * s, 0, 0);
-      var g = normalizeUV(new T.ShapeGeometry(sh, 14));
+      sh.bezierCurveTo(-0.16, 0.18, -0.34, 0.38, -0.52, upper);
+      sh.bezierCurveTo(-0.38, 0.20, -0.30, 0.08, -0.26, 0);
+      sh.bezierCurveTo(-0.30, -0.08, -0.38, -0.18, -0.50, -lower);
+      sh.bezierCurveTo(-0.30, -0.24, -0.14, -0.14, 0, 0);
+      var g = normalizeUV(new T.ShapeGeometry(sh, 18));
       var p = g.attributes.position;
       for (var i = 0; i < p.count; i++) p.setZ(i, Math.sin(-p.getX(i) * 2.4) * 0.055);
       g.computeVertexNormals();
       return g;
     });
   }
+  // 背鳍：硬骨鱼是沿背脊的长条软鳍；鲨鱼才是标志性的三角背鳍
   function dorsalGeo(kind) {
     return geo('dorsal_' + kind, function () {
-      var s = kind === 'shark' ? 1.55 : 1;
       var sh = new T.Shape();
-      sh.moveTo(0.38 * s, 0);
-      sh.quadraticCurveTo(0.18 * s, 0.40 * s, -0.14 * s, 0.46 * s);
-      sh.quadraticCurveTo(-0.42 * s, 0.16 * s, -0.48 * s, 0.02 * s);
-      var g = normalizeUV(new T.ShapeGeometry(sh, 12));
+      if (kind === 'shark') {
+        sh.moveTo(0.42, 0);
+        sh.bezierCurveTo(0.24, 0.22, 0.06, 0.40, -0.10, 0.44);
+        sh.bezierCurveTo(-0.26, 0.32, -0.40, 0.12, -0.44, 0.02);
+        sh.lineTo(0.42, 0);
+      } else {
+        sh.moveTo(0.32, 0);
+        sh.bezierCurveTo(0.30, 0.12, 0.20, 0.20, 0.08, 0.22);
+        sh.bezierCurveTo(-0.06, 0.24, -0.22, 0.18, -0.34, 0.04);
+        sh.lineTo(-0.30, 0);
+        sh.lineTo(0.32, 0);
+      }
+      var g = normalizeUV(new T.ShapeGeometry(sh, 16));
       var p = g.attributes.position;
       for (var i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 3) * 0.03);
       g.computeVertexNormals(); return g;
     });
   }
+  // 臀鳍：短一些的软鳍，贴着腹部后段
   function analGeo() {
     return geo('anal', function () {
       var sh = new T.Shape();
-      sh.moveTo(0.24, 0);
-      sh.quadraticCurveTo(0.02, -0.28, -0.16, -0.32);
-      sh.quadraticCurveTo(-0.36, -0.12, -0.44, -0.02);
-      return normalizeUV(new T.ShapeGeometry(sh, 10));
+      sh.moveTo(0.06, 0);
+      sh.bezierCurveTo(0.04, -0.10, -0.04, -0.16, -0.14, -0.17);
+      sh.bezierCurveTo(-0.24, -0.17, -0.31, -0.10, -0.34, -0.01);
+      sh.lineTo(-0.30, 0);
+      sh.lineTo(0.06, 0);
+      return normalizeUV(new T.ShapeGeometry(sh, 14));
     });
   }
+  // 胸鳍：圆润叶形，后缘收成圆弧
   function pectoralGeo(kind) {
     return geo('pectoral_' + kind, function () {
-      var s = kind === 'shark' ? 1.65 : 1;
+      var s = kind === 'shark' ? 1.55 : 1;
       var sh = new T.Shape();
       sh.moveTo(0, 0);
-      sh.quadraticCurveTo(-0.18 * s, 0.24 * s, -0.48 * s, 0.18 * s);
-      sh.quadraticCurveTo(-0.40 * s, -0.02 * s, -0.36 * s, -0.16 * s);
-      sh.quadraticCurveTo(-0.12 * s, -0.10 * s, 0, 0);
-      var g = normalizeUV(new T.ShapeGeometry(sh, 12));
+      sh.bezierCurveTo(-0.08 * s, 0.16 * s, -0.24 * s, 0.22 * s, -0.38 * s, 0.16 * s);
+      sh.bezierCurveTo(-0.48 * s, 0.10 * s, -0.46 * s, -0.02 * s, -0.34 * s, -0.10 * s);
+      sh.bezierCurveTo(-0.20 * s, -0.16 * s, -0.06 * s, -0.10 * s, 0, 0);
+      var g = normalizeUV(new T.ShapeGeometry(sh, 16));
       var p = g.attributes.position;
       for (var i = 0; i < p.count; i++) p.setZ(i, Math.sin(-p.getX(i) * 4) * 0.045);
       g.computeVertexNormals(); return g;
@@ -476,16 +489,16 @@
     var pectorals = [];
     if (!isRay) {
       var dorsal = new T.Mesh(dorsalGeo(isShark ? 'shark' : 'fish'), finMat);
-      dorsal.position.set(isShark ? -0.06 : -0.02, isShark ? 0.34 : 0.34, 0);
-      dorsal.scale.set(isShark ? 1.25 : 1, isShark ? 1.15 : 0.82, 1);
+      dorsal.position.set(isShark ? -0.04 : 0.0, isShark ? 0.28 : 0.30, 0);
+      dorsal.scale.set(isShark ? 1.15 : 1, isShark ? 1.10 : 0.95, 1);
       group.add(dorsal);
       var anal = new T.Mesh(analGeo(), finMat);
-      anal.position.set(-0.08, -0.33, 0); group.add(anal);
+      anal.position.set(isShark ? -0.06 : -0.04, -0.31, 0); group.add(anal);
 
       // 鲨鱼的第二背鳍与 5 条鳃缝
       if (isShark) {
-        var dorsal2 = new T.Mesh(dorsalGeo('fish'), finMat);
-        dorsal2.scale.setScalar(0.42); dorsal2.position.set(-0.28, 0.24, 0);
+        var dorsal2 = new T.Mesh(dorsalGeo('shark'), finMat);
+        dorsal2.scale.set(0.42, 0.30, 1); dorsal2.position.set(-0.30, 0.22, 0);
         group.add(dorsal2);
         var gillMat = mat('gillLine', function () {
           return new T.MeshBasicMaterial({ color: 0x17232b, transparent: true, opacity: 0.6, side: T.DoubleSide });
