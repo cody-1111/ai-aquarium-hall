@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="深蓝之境 · AI 水族馆展厅 —— 基于 Three.js 与 AI 导览的沉浸式海洋科普交互作品">
+  <title>深蓝之境 · AI 水族馆展厅</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+</head>
+<body>
+
+  <!-- 加载页 -->
+  <div id="loading" class="overlay loading">
+    <div class="loading-inner">
+      <div class="loading-mark">🌊</div>
+      <div class="loading-title">正在注水…</div>
+      <div class="loading-bar"><span id="loading-bar-fill"></span></div>
+      <div class="loading-tip">构建展厅 · 放养鱼群 · 唤醒 AI 导览员</div>
+    </div>
+  </div>
+
+  <!-- 开场页 -->
+  <div id="intro" class="overlay intro hidden">
+    <div class="intro-glow"></div>
+    <div class="intro-card">
+      <div class="badge">AI × 海洋科普 · 课程大作业</div>
+      <h1>深蓝之境</h1>
+      <div class="intro-en">DEEP BLUE REALM</div>
+      <p class="intro-desc">一座可以走进去的 3D 水族馆展厅。<br>漫游六大主题展区，与 AI 导览员聊聊海洋的秘密。</p>
+      <div class="intro-tags">
+        <span>Three.js 实时渲染</span><span>AI 智能导览</span><span>沉浸式漫游</span>
+      </div>
+      <button id="start-btn" class="btn primary large">开始参观 <span>→</span></button>
+      <div class="intro-foot">建议使用桌面浏览器 · 支持鼠标拖拽与 WASD 漫游</div>
+    </div>
+  </div>
+
+  <!-- 主应用 -->
+  <div id="app" class="hidden">
+
+    <div id="scene-container"></div>
+
+    <!-- 顶部栏 -->
+    <header id="topbar">
+      <div class="brand">
+        <div class="brand-icon">🐠</div>
+        <div class="brand-text">
+          <strong>深蓝之境</strong>
+          <small>AI AQUARIUM HALL</small>
+        </div>
+      </div>
+      <div class="top-actions">
+        <div class="progress-chip" title="参观进度">
+          <span class="progress-ring" id="progress-ring">0/6</span>
+          <span>已参观</span>
+        </div>
+        <button class="chip" id="btn-mode" title="切换视角 (1/2)">🛰️ 全景视角</button>
+        <button class="chip" id="btn-night" title="昼夜切换 (N)">🌙 夜间模式</button>
+        <button class="chip" id="btn-tour" title="自动漫游 (T)">▶️ 自动漫游</button>
+        <button class="chip icon" id="btn-fullscreen" title="全屏">⛶</button>
+        <button class="chip icon" id="btn-help" title="帮助 (H)">?</button>
+      </div>
+    </header>
+
+    <!-- 左侧展区导航 -->
+    <aside id="sidebar">
+      <div class="side-head">
+        <div class="side-title">展区导览</div>
+        <div class="side-sub">EXHIBITION ZONES</div>
+      </div>
+      <div id="exhibit-list" class="exhibit-list"></div>
+      <div class="side-foot">
+        <div class="side-foot-icon">✦</div>
+        <div>点击展项可快速定位<br>点击展厅中的鱼缸可查看详情</div>
+      </div>
+    </aside>
+
+    <!-- 展项详情卡 -->
+    <section id="info-panel" class="panel hidden">
+      <button class="panel-close" id="info-close" aria-label="关闭">×</button>
+      <div class="info-head">
+        <div class="info-icon" id="info-icon">🐠</div>
+        <div>
+          <div class="info-zone" id="info-zone">展区</div>
+          <h2 id="info-name">展项名称</h2>
+          <div class="info-en" id="info-en">English name</div>
+        </div>
+      </div>
+      <div class="info-divider"></div>
+      <figure class="info-photo">
+        <img id="info-photo-img" src="" alt="展项生物真实照片">
+        <figcaption><span id="info-photo-caption"></span><small id="info-photo-credit"></small></figcaption>
+      </figure>
+      <p class="info-desc" id="info-desc"></p>
+      <div class="info-section-title">海洋小知识</div>
+      <ul class="fact-list" id="info-facts"></ul>
+      <div class="info-actions">
+        <button class="btn small" id="info-ai">✨ AI 讲解此展项</button>
+        <button class="btn small ghost" id="info-focus">🎯 聚焦展品</button>
+      </div>
+    </section>
+
+    <!-- AI 导览员 -->
+    <section id="chat-panel" class="panel chat">
+      <div class="chat-head">
+        <div class="avatar">AI</div>
+        <div class="chat-title">
+          <strong>小深 · AI 导览员</strong>
+          <small><span class="online-dot"></span> 在线 · 随时为你讲解</small>
+        </div>
+        <button class="chat-toggle" id="chat-toggle" title="收起/展开">−</button>
+      </div>
+      <div class="chat-body" id="chat-body">
+        <div class="msg ai">
+          <div class="msg-name">小深 · AI 导览员</div>
+          <div class="msg-bubble">你好！我是小深 🌊<br>想了解哪个展区？也可以让我为你规划一条专属参观路线。</div>
+        </div>
+        <div class="quick-questions" id="quick-questions">
+          <button data-q="有哪些展区？">有哪些展区？</button>
+          <button data-q="推荐一条参观路线">推荐参观路线</button>
+          <button data-q="水母为什么会发光？">水母为什么会发光？</button>
+          <button data-q="适合亲子参观吗？">适合亲子参观吗？</button>
+        </div>
+      </div>
+      <form class="chat-input" id="chat-form">
+        <input id="chat-input" type="text" autocomplete="off" placeholder="问我任何关于海洋的问题…">
+        <button type="submit" title="发送">➤</button>
+      </form>
+    </section>
+
+    <!-- 底部操作提示 -->
+    <div id="controls-hint">
+      <span class="hint-item"><kbd>拖拽</kbd> 旋转视角</span>
+      <span class="hint-item"><kbd>滚轮</kbd> 缩放</span>
+      <span class="hint-item"><kbd>W A S D</kbd> 漫游（自动切换视角）</span>
+      <span class="hint-item"><kbd>点击鱼缸</kbd> 查看详情</span>
+    </div>
+
+    <div id="toast"></div>
+  </div>
+
+  <!-- 帮助弹窗 -->
+  <div id="help-modal" class="modal hidden">
+    <div class="modal-card">
+      <button class="modal-close" id="help-close">×</button>
+      <h2>参观指南</h2>
+      <div class="help-grid">
+        <div class="help-item"><span class="help-ico">🖱️</span><div><strong>全景视角</strong><p>按住鼠标左键拖拽旋转，滚轮缩放；点击鱼缸查看展项详情。</p></div></div>
+        <div class="help-item"><span class="help-ico">🚶</span><div><strong>漫游视角</strong><p>在全景视角下直接按 W A S D 即可自动切换到漫游并开始移动；也可按 1 / 2 手动切换，拖拽环顾四周。</p></div></div>
+        <div class="help-item"><span class="help-ico">🌙</span><div><strong>昼夜模式</strong><p>按 N 切换昼夜。夜间展区灯光更绚丽，适合拍照打卡。</p></div></div>
+        <div class="help-item"><span class="help-ico">✨</span><div><strong>AI 导览员</strong><p>右下角与小深对话，支持展区讲解、路线推荐、海洋知识问答。</p></div></div>
+        <div class="help-item"><span class="help-ico">▶️</span><div><strong>自动漫游</strong><p>按 T 开启自动参观，镜头会依次经过六大展区；任意操作即可接管。</p></div></div>
+        <div class="help-item"><span class="help-ico">⌨️</span><div><strong>快捷键</strong><p>H 帮助 · N 昼夜 · T 漫游 · 1/2 视角 · Esc 关闭面板</p></div></div>
+      </div>
+      <div class="help-credit">作品由 AI 辅助生成 · 《人工智能基础与应用》课程大作业</div>
+    </div>
+  </div>
+
+  <script src="vendor/three.min.js"></script>
+  <script src="js/data.js?v=4"></script>
+  <script src="js/scene.js?v=4"></script>
+  <script src="js/ai-guide.js?v=4"></script>
+  <script src="js/app.js?v=4"></script>
+</body>
+</html>
